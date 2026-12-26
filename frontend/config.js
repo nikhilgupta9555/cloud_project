@@ -4,6 +4,5 @@
  * Update the fallback URL below when deploying your frontend separately to production.
  */
 if (!window.NIMBUSLAB_API_BASE) {
-  const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  window.NIMBUSLAB_API_BASE = isLocal ? 'https://cloud-project-ysa0.onrender.com' : '';
+  window.NIMBUSLAB_API_BASE = 'https://cloud-project-ysa0.onrender.com';
 }
