@@ -1,0 +1,14 @@
+{
+  "name": "nimbuslab-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NimbusLab Mini IaaS Cloud Console — separated standalone frontend/ and backend/ projects.",
+  "scripts": {
+    "start:backend": "node backend/server.js",
+    "start:frontend": "node frontend/server.js",
+    "dev:backend": "node --watch backend/server.js",
+    "dev:frontend": "node --watch frontend/server.js",
+    "test": "node backend/test.js"
+  },
+  "license": "MIT"
+}

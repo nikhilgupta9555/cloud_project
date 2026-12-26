@@ -1,0 +1,17 @@
+{
+  "name": "nimbuslab-backend",
+  "version": "1.0.0",
+  "description": "NimbusLab standalone REST API server (Node.js 22+ built-in node:sqlite, zero external dependencies).",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test.js",
+    "reset": "node -e \"import('./db.js').then(m => { m.resetCluster(Number(process.env.ROLL_SUFFIX || 42)); console.log('Cluster reset complete.'); })\""
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}

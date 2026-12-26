@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: nimbuslab-backend
+    runtime: node
+    plan: free
+    buildCommand: "echo 'Zero external dependencies — ready'"
+    startCommand: "node server.js"
+    healthCheckPath: "/api/health"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ROLL_SUFFIX
+        value: "42"
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /tmp/nimbuslab.db
