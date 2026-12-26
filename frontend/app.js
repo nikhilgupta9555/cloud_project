@@ -248,6 +248,9 @@ function renderAuth() {
                 <input class="input" id="login-password" type="password" autocomplete="new-password" required value="${esc(defaultDemo.pass)}" />
               </div>
               <button class="btn btn-primary" style="width:100%;" type="submit">Sign In to Console</button>
+              <div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);text-align:center;">
+                New email? We&apos;ll automatically create an isolated tenant workspace for you.
+              </div>
             </form>
             <div style="margin-top:20px;">
               <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dim);font-weight:600;">One-Click Demo Accounts</div>
@@ -1552,14 +1555,13 @@ function bindAuthEvents() {
 
   document.getElementById('login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
     try {
       const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         auth: false,
-        body: {
-          email: document.getElementById('login-email').value.trim(),
-          password: document.getElementById('login-password').value,
-        },
+        body: { email, password },
       });
       setToken(res.token);
       state.user = res.user;
@@ -1567,6 +1569,36 @@ function bindAuthEvents() {
       showToast(`Welcome back, ${res.user.name}`, 'success');
       await refreshCurrentView();
     } catch (err) {
+      // If email is not registered yet, automatically provision a new tenant workspace
+      // Existing accounts (including Admin) remain strictly password-protected.
+      if (err.status === 401 && email && password.length >= 6) {
+        const [rawUser = 'Tenant', rawDomain = 'workspace'] = email.split('@');
+        const prettyUser = rawUser
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase())
+          .trim() || 'Tenant';
+        const autoName = `${prettyUser} (${rawDomain.toLowerCase()})`;
+        try {
+          const reg = await apiFetch('/api/auth/register', {
+            method: 'POST',
+            auth: false,
+            body: { name: autoName, email, password },
+          });
+          setToken(reg.token);
+          state.user = reg.user;
+          state.view = 'overview';
+          showToast(`Workspace created & signed in as ${reg.user.name}`, 'success');
+          await refreshCurrentView();
+          return;
+        } catch (regErr) {
+          if (regErr.status === 409) {
+            showToast('Account already exists — incorrect password (or use a One-Click Demo button)', 'error');
+            return;
+          }
+          showToast(regErr.message, 'error');
+          return;
+        }
+      }
       showToast(err.message, 'error');
     }
   });
