@@ -7,6 +7,7 @@ import { renderCostBreakdownBars, renderDonutGauge, renderHostComparisonChart } 
 const state = {
   meta: null,
   user: null,
+  displayName: localStorage.getItem('nimbuslab_display_name') || '',
   authTab: 'login',
   view: 'overview',
   theme: localStorage.getItem('nimbuslab_theme') || 'dark',
@@ -241,11 +242,20 @@ function renderAuth() {
             <form id="quick-login-form" autocomplete="off">
               <div class="field">
                 <label for="quick-name">Your Name</label>
-                <input class="input" id="quick-name" type="text" autocomplete="off" required maxlength="40" placeholder="Enter your name (e.g. Nikhil)" autofocus />
+                <input class="input" id="quick-name" type="text" autocomplete="off" required maxlength="40" value="${esc(state.displayName)}" placeholder="Enter your name (e.g. Nikhil)" autofocus />
+              </div>
+              <div class="field">
+                <label for="quick-club">Choose Club / Workspace</label>
+                <select class="select" id="quick-club">
+                  ${demoAccounts.map((acc) => `
+                    <option value="${esc(acc.email)}">${esc(acc.label)} — ${acc.role === 'admin' ? 'All Clubs & Admin Ops' : 'Pre-loaded Club VMs'}</option>
+                  `).join('')}
+                  <option value="__personal__">Personal Workspace — New Empty Tenant</option>
+                </select>
               </div>
               <button class="btn btn-primary" style="width:100%;" type="submit" id="quick-login-btn">Enter Console →</button>
               <div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);text-align:center;">
-                No password required — opens your personal isolated tenant workspace instantly.
+                No password required — pick any club or your own personal workspace.
               </div>
             </form>
             <div style="margin-top:20px;">
@@ -1474,12 +1484,25 @@ function renderConsole() {
 
         <div class="sidebar-footer">
           <div class="user-chip">
-            <div class="user-dot" style="background:${state.user.color || '#38bdf8'};">${esc((state.user.name || 'U')[0].toUpperCase())}</div>
+            <div class="user-dot" style="background:${state.user.color || '#38bdf8'};">${esc(((state.displayName || state.user.name) || 'U')[0].toUpperCase())}</div>
             <div class="user-meta">
-              <strong>${esc(state.user.name)}</strong>
-              <span>${state.user.role === 'admin' ? 'Cloud Admin' : 'Isolated Tenant'}</span>
+              <strong>${esc(state.displayName ? `${state.displayName}` : state.user.name)}</strong>
+              <span>${esc(state.user.role === 'admin' ? 'Cloud Admin · All Clubs' : state.user.name)}</span>
             </div>
           </div>
+          ${(state.meta?.demoAccounts || []).length ? `
+            <div class="field" style="margin-bottom:8px;">
+              <label for="switch-club-select" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;">Switch Club / Role</label>
+              <select class="select" id="switch-club-select" style="padding:6px 8px;font-size:12px;">
+                ${(state.meta?.demoAccounts || []).map((acc) => `
+                  <option value="${esc(acc.email)}" ${state.user.email === acc.email ? 'selected' : ''}>${esc(acc.label)}</option>
+                `).join('')}
+                ${!(state.meta?.demoAccounts || []).some((acc) => acc.email === state.user.email)
+                  ? `<option value="__current__" selected>${esc(state.user.name)} (Personal)</option>`
+                  : ''}
+              </select>
+            </div>
+          ` : ''}
           <button class="btn btn-sm" id="logout-btn" style="width:100%;">Sign Out</button>
         </div>
       </aside>
@@ -1548,14 +1571,43 @@ function bindAuthEvents() {
   document.getElementById('quick-login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const rawName = document.getElementById('quick-name').value.trim();
+    const selectedClub = document.getElementById('quick-club')?.value || '__personal__';
     if (!rawName) {
       showToast('Please enter your name', 'error');
       return;
     }
+    state.displayName = rawName;
+    localStorage.setItem('nimbuslab_display_name', rawName);
+
     const submitBtn = document.getElementById('quick-login-btn');
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Entering Console…';
+    }
+
+    // If user chose an existing club or Cloud Admin, sign straight into that club workspace
+    const demoAcc = (state.meta?.demoAccounts || []).find((a) => a.email === selectedClub);
+    if (demoAcc) {
+      try {
+        const res = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          auth: false,
+          body: { email: demoAcc.email, password: demoAcc.pass },
+        });
+        setToken(res.token);
+        state.user = res.user;
+        state.view = 'overview';
+        showToast(`Welcome, ${rawName} · ${res.user.name}`, 'success');
+        await refreshCurrentView();
+        return;
+      } catch (err) {
+        showToast(err.message, 'error');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Enter Console →';
+        }
+        return;
+      }
     }
 
     const GUEST_KEY = 'nimbuslab_guest_creds';
@@ -1719,6 +1771,24 @@ function bindConsoleEvents() {
     render();
   });
   document.getElementById('refresh-btn')?.addEventListener('click', () => refreshCurrentView());
+  document.getElementById('switch-club-select')?.addEventListener('change', async (e) => {
+    const email = e.target.value;
+    const acc = (state.meta?.demoAccounts || []).find((a) => a.email === email);
+    if (!acc) return;
+    try {
+      const res = await apiFetch('/api/auth/login', {
+        method: 'POST',
+        auth: false,
+        body: { email: acc.email, password: acc.pass },
+      });
+      setToken(res.token);
+      state.user = res.user;
+      showToast(`Switched to ${res.user.name}`, 'success');
+      await refreshCurrentView();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
   document.getElementById('logout-btn')?.addEventListener('click', () => {
     setToken('');
     state.user = null;
