@@ -233,23 +233,19 @@ function renderAuth() {
       <section class="auth-panel">
         <div class="auth-card">
           <div class="auth-tabs">
-            <button class="auth-tab ${state.authTab === 'login' ? 'active' : ''}" data-auth-tab="login">Sign In</button>
-            <button class="auth-tab ${state.authTab === 'register' ? 'active' : ''}" data-auth-tab="register">New Tenant</button>
+            <button class="auth-tab ${state.authTab === 'login' ? 'active' : ''}" data-auth-tab="login">Quick Login</button>
+            <button class="auth-tab ${state.authTab === 'email' ? 'active' : ''}" data-auth-tab="email">Email Sign In</button>
           </div>
 
           ${state.authTab === 'login' ? `
-            <form id="login-form" autocomplete="off">
+            <form id="quick-login-form" autocomplete="off">
               <div class="field">
-                <label for="login-email">Email</label>
-                <input class="input" id="login-email" type="email" autocomplete="off" required value="${esc(defaultDemo.email)}" placeholder="you@abes.edu" />
+                <label for="quick-name">Your Name</label>
+                <input class="input" id="quick-name" type="text" autocomplete="off" required maxlength="40" placeholder="Enter your name (e.g. Nikhil)" autofocus />
               </div>
-              <div class="field">
-                <label for="login-password">Password</label>
-                <input class="input" id="login-password" type="password" autocomplete="new-password" required value="${esc(defaultDemo.pass)}" />
-              </div>
-              <button class="btn btn-primary" style="width:100%;" type="submit">Sign In to Console</button>
+              <button class="btn btn-primary" style="width:100%;" type="submit" id="quick-login-btn">Enter Console →</button>
               <div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);text-align:center;">
-                New email? We&apos;ll automatically create an isolated tenant workspace for you.
+                No password required — opens your personal isolated tenant workspace instantly.
               </div>
             </form>
             <div style="margin-top:20px;">
@@ -264,20 +260,16 @@ function renderAuth() {
               </div>
             </div>
           ` : `
-            <form id="register-form">
+            <form id="login-form" autocomplete="off">
               <div class="field">
-                <label for="reg-name">Club / Department Name</label>
-                <input class="input" id="reg-name" type="text" required placeholder="e.g. ABES CyberSec Club" />
+                <label for="login-email">Email</label>
+                <input class="input" id="login-email" type="email" autocomplete="off" required value="${esc(defaultDemo.email)}" placeholder="you@abes.edu" />
               </div>
               <div class="field">
-                <label for="reg-email">Email</label>
-                <input class="input" id="reg-email" type="email" required placeholder="cybersec@abes.edu" />
+                <label for="login-password">Password</label>
+                <input class="input" id="login-password" type="password" autocomplete="new-password" required value="${esc(defaultDemo.pass)}" />
               </div>
-              <div class="field">
-                <label for="reg-password">Password (min 6 chars)</label>
-                <input class="input" id="reg-password" type="password" minlength="6" required placeholder="••••••••" />
-              </div>
-              <button class="btn btn-primary" style="width:100%;" type="submit">Create Tenant Workspace</button>
+              <button class="btn btn-primary" style="width:100%;" type="submit">Sign In with Email</button>
             </form>
           `}
         </div>
@@ -1551,6 +1543,91 @@ function bindAuthEvents() {
         showToast(err.message, 'error');
       }
     });
+  });
+
+  document.getElementById('quick-login-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rawName = document.getElementById('quick-name').value.trim();
+    if (!rawName) {
+      showToast('Please enter your name', 'error');
+      return;
+    }
+    const submitBtn = document.getElementById('quick-login-btn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Entering Console…';
+    }
+
+    const GUEST_KEY = 'nimbuslab_guest_creds';
+    let store = {};
+    try { store = JSON.parse(localStorage.getItem(GUEST_KEY) || '{}'); } catch { store = {}; }
+    const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guest';
+
+    const makeSecret = () => {
+      const bytes = new Uint8Array(18);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    };
+
+    try {
+      // Reuse saved browser-local tenant credentials so returning with the same name restores your workspace
+      const saved = store[slug];
+      if (saved && saved.email && saved.password) {
+        try {
+          const loginRes = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            auth: false,
+            body: { email: saved.email, password: saved.password },
+          });
+          setToken(loginRes.token);
+          state.user = loginRes.user;
+          state.view = 'overview';
+          showToast(`Welcome back, ${loginRes.user.name}!`, 'success');
+          await refreshCurrentView();
+          return;
+        } catch {
+          // Saved workspace no longer exists (e.g. after cluster reset) — fall through to re-create cleanly
+        }
+      }
+
+      const password = makeSecret();
+      let workspaceName = rawName;
+      let email = `${slug}@guest.nimbuslab.local`;
+      let regRes = null;
+
+      try {
+        regRes = await apiFetch('/api/auth/register', {
+          method: 'POST',
+          auth: false,
+          body: { name: workspaceName, email, password },
+        });
+      } catch (regErr) {
+        if (regErr.status !== 409) throw regErr;
+        // Name already taken on another device/browser — create a fresh unique workspace instantly
+        const tag = makeSecret().slice(0, 4);
+        workspaceName = `${rawName} (${tag})`;
+        email = `${slug}-${tag}@guest.nimbuslab.local`;
+        regRes = await apiFetch('/api/auth/register', {
+          method: 'POST',
+          auth: false,
+          body: { name: workspaceName, email, password },
+        });
+      }
+
+      store[slug] = { email, password };
+      localStorage.setItem(GUEST_KEY, JSON.stringify(store));
+      setToken(regRes.token);
+      state.user = regRes.user;
+      state.view = 'overview';
+      showToast(`Welcome, ${regRes.user.name}!`, 'success');
+      await refreshCurrentView();
+    } catch (err) {
+      showToast(err.message, 'error');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enter Console →';
+      }
+    }
   });
 
   document.getElementById('login-form')?.addEventListener('submit', async (e) => {
