@@ -199,6 +199,7 @@ async function switchView(viewId) {
 // ── Auth View ─────────────────────────────────────────────
 function renderAuth() {
   const demoAccounts = state.meta?.demoAccounts || [];
+  const defaultDemo = demoAccounts[0] || { email: '', pass: '' };
   const variant = state.meta?.variant;
   return `
     <div class="auth-shell">
@@ -240,11 +241,11 @@ function renderAuth() {
             <form id="login-form" autocomplete="off">
               <div class="field">
                 <label for="login-email">Email</label>
-                <input class="input" id="login-email" type="email" autocomplete="off" required value="admin@nimbuslab.local" placeholder="you@abes.edu" />
+                <input class="input" id="login-email" type="email" autocomplete="off" required value="${esc(defaultDemo.email)}" placeholder="you@abes.edu" />
               </div>
               <div class="field">
                 <label for="login-password">Password</label>
-                <input class="input" id="login-password" type="password" autocomplete="new-password" required value="NmbLab!Adm#26xQ" />
+                <input class="input" id="login-password" type="password" autocomplete="new-password" required value="${esc(defaultDemo.pass)}" />
               </div>
               <button class="btn btn-primary" style="width:100%;" type="submit">Sign In to Console</button>
             </form>
