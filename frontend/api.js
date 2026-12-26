@@ -3,7 +3,7 @@
  * Supports same-origin mode (default) or separate static hosting via window.NIMBUSLAB_API_BASE.
  */
 const defaultBase = ['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.port !== '3000'
-  ? 'http://localhost:3000'
+  ? 'https://cloud-project-ysa0.onrender.com'
   : '';
 const API_BASE = (window.NIMBUSLAB_API_BASE || defaultBase).replace(/\/$/, '');
 const TOKEN_KEY = 'nimbuslab_token';

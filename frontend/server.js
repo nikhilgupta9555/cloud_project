@@ -1,7 +1,7 @@
 /**
  * NimbusLab Frontend — Standalone Static Dev Server.
  * Serves the SPA independently on PORT (default 5173) and connects to the backend API
- * via config.js (defaults to http://localhost:3000 in local development).
+ * via config.js (defaults to https://cloud-project-ysa0.onrender.com in local development).
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 5173);
 const HOST = process.env.HOST || '0.0.0.0';
-const API_BASE_URL = (process.env.API_BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
+const API_BASE_URL = (process.env.API_BASE_URL || 'https://cloud-project-ysa0.onrender.com').replace(/\/$/, '');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
