@@ -4,12 +4,13 @@ Fill in the remaining bracketed fields (`[Your Roll Number]`, `[Frontend URL]`, 
 
 ## 1. Form Fields
 - **Project Title:** NimbusLab — Mini IaaS Cloud Console
-- **Student Name:** `[Your Name]`
-- **Roll Number:** `[Your Roll Number]`
-- **Personal Variant (`RR`):** `[Last 2 Digits of Roll Number]` *(currently configured to default `42` on Render)*
+- **Student Name:** Nikhil Gupta
+- **Roll Number:** `2500320100771`
+- **Admission Number:** `2025B01010430`
+- **Personal Variant (`RR`):** `71` *(Last 2 digits of Roll Number)*
 - **Problem Selected:** Problem 1 — NimbusLab (Mini IaaS Console)
+- **Live Frontend URL (Vercel):** `https://cloudproject-frontend.vercel.app`
 - **Live Backend API URL (Render):** `https://cloud-project-ysa0.onrender.com`
-- **Live Frontend URL (Vercel / Netlify):** `[Paste your deployed frontend URL]`
 - **GitHub Repository URL:** `https://github.com/nikhilgupta9555/cloud_project`
 - **Demo Video / Walkthrough (optional):** `[Link]`
 
