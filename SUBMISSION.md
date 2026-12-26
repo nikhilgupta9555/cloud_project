@@ -16,10 +16,10 @@ Fill in the remaining bracketed fields (`[Your Roll Number]`, `[Frontend URL]`, 
 ## 2. Demo Credentials
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Cloud Admin** | `admin@nimbuslab.local` | `admin123` |
-| **ABES Robotics Club (Tenant)** | `robotics@abes.edu` | `tenant123` |
-| **ABES AI & ML Lab (Tenant)** | `aiml@abes.edu` | `tenant123` |
-| **ABES Dev Club (Tenant)** | `devclub@abes.edu` | `tenant123` |
+| **Cloud Admin** | `admin@nimbuslab.local` | `NmbLab!Adm#26xQ` |
+| **ABES Robotics Club (Tenant)** | `robotics@abes.edu` | `NmbLab!Tnt#26kR` |
+| **ABES AI & ML Lab (Tenant)** | `aiml@abes.edu` | `NmbLab!Tnt#26kR` |
+| **ABES Dev Club (Tenant)** | `devclub@abes.edu` | `NmbLab!Tnt#26kR` |
 
 ## 3. Must-Have Checklist
 - [x] Simulated physical server pool with capacity tracking (`vCPU`, `RAM`, `SSD`, zones, overcommit)

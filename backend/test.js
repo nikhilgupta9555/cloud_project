@@ -52,13 +52,13 @@ try {
 
   // 2. Auth login for Admin and Tenant
   const adminLogin = await req('POST', '/api/auth/login', {
-    body: { email: 'admin@nimbuslab.local', password: 'admin123' },
+    body: { email: 'admin@nimbuslab.local', password: 'NmbLab!Adm#26xQ' },
   });
   assert.equal(adminLogin.status, 200);
   const adminToken = adminLogin.data.token;
 
   const tenantLogin = await req('POST', '/api/auth/login', {
-    body: { email: 'robotics@abes.edu', password: 'tenant123' },
+    body: { email: 'robotics@abes.edu', password: 'NmbLab!Tnt#26kR' },
   });
   assert.equal(tenantLogin.status, 200);
   const tenantToken = tenantLogin.data.token;

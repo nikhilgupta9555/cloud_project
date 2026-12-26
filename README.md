@@ -91,10 +91,10 @@ $env:ROLL_SUFFIX="73"; node backend/server.js
 
 | Role | Email | Password |
 | --- | --- | --- |
-| **Cloud Admin** | `admin@nimbuslab.local` | `admin123` |
-| **Tenant — ABES Robotics Club** | `robotics@abes.edu` | `tenant123` |
-| **Tenant — ABES AI & ML Lab** | `aiml@abes.edu` | `tenant123` |
-| **Tenant — ABES Dev Club** | `devclub@abes.edu` | `tenant123` |
+| **Cloud Admin** | `admin@nimbuslab.local` | `NmbLab!Adm#26xQ` |
+| **Tenant — ABES Robotics Club** | `robotics@abes.edu` | `NmbLab!Tnt#26kR` |
+| **Tenant — ABES AI & ML Lab** | `aiml@abes.edu` | `NmbLab!Tnt#26kR` |
+| **Tenant — ABES Dev Club** | `devclub@abes.edu` | `NmbLab!Tnt#26kR` |
 
 ---
 

@@ -286,8 +286,8 @@ export function seedCluster(db, rollSuffix = 42) {
   });
 
   // Seed tenants (Admin + 3 ABES clubs/labs)
-  const adminPass = hashPassword('admin123');
-  const tenantPass = hashPassword('tenant123');
+  const adminPass = hashPassword('NmbLab!Adm#26xQ');
+  const tenantPass = hashPassword('NmbLab!Tnt#26kR');
   const q = variant.defaultTenantQuota;
 
   const tenants = [

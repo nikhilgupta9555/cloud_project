@@ -195,10 +195,10 @@ export async function handleApiRequest(req, res, urlObj) {
           { id: 'rocky-9', label: 'Rocky Linux 9' },
         ],
         demoAccounts: [
-          { label: 'Cloud Admin', email: 'admin@nimbuslab.local', role: 'admin', pass: 'admin123' },
-          { label: 'ABES Robotics Club', email: 'robotics@abes.edu', role: 'tenant', pass: 'tenant123' },
-          { label: 'ABES AI & ML Lab', email: 'aiml@abes.edu', role: 'tenant', pass: 'tenant123' },
-          { label: 'ABES Dev Club', email: 'devclub@abes.edu', role: 'tenant', pass: 'tenant123' },
+          { label: 'Cloud Admin', email: 'admin@nimbuslab.local', role: 'admin', pass: 'NmbLab!Adm#26xQ' },
+          { label: 'ABES Robotics Club', email: 'robotics@abes.edu', role: 'tenant', pass: 'NmbLab!Tnt#26kR' },
+          { label: 'ABES AI & ML Lab', email: 'aiml@abes.edu', role: 'tenant', pass: 'NmbLab!Tnt#26kR' },
+          { label: 'ABES Dev Club', email: 'devclub@abes.edu', role: 'tenant', pass: 'NmbLab!Tnt#26kR' },
         ],
       });
     }

@@ -237,14 +237,14 @@ function renderAuth() {
           </div>
 
           ${state.authTab === 'login' ? `
-            <form id="login-form">
+            <form id="login-form" autocomplete="off">
               <div class="field">
                 <label for="login-email">Email</label>
-                <input class="input" id="login-email" type="email" required value="admin@nimbuslab.local" placeholder="you@abes.edu" />
+                <input class="input" id="login-email" type="email" autocomplete="off" required value="admin@nimbuslab.local" placeholder="you@abes.edu" />
               </div>
               <div class="field">
                 <label for="login-password">Password</label>
-                <input class="input" id="login-password" type="password" required value="admin123" />
+                <input class="input" id="login-password" type="password" autocomplete="new-password" required value="NmbLab!Adm#26xQ" />
               </div>
               <button class="btn btn-primary" style="width:100%;" type="submit">Sign In to Console</button>
             </form>

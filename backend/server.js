@@ -53,8 +53,8 @@ server.listen(PORT, HOST, () => {
   console.log(`\n  NimbusLab Backend API running at http://localhost:${PORT}`);
   console.log(`  Health: http://localhost:${PORT}/api/health`);
   console.log(`  Roll-Number Variant RR=${variant.rollSuffixLabel} | Hosts=${variant.cluster.baseHostCount} | Default Scheduler=${variant.cluster.defaultScheduler}`);
-  console.log(`  Demo Admin: admin@nimbuslab.local / admin123`);
-  console.log(`  Demo Tenant: robotics@abes.edu / tenant123\n`);
+  console.log(`  Demo Admin: admin@nimbuslab.local / NmbLab!Adm#26xQ`);
+  console.log(`  Demo Tenant: robotics@abes.edu / NmbLab!Tnt#26kR\n`);
 });
 
 process.on('SIGINT', () => {
