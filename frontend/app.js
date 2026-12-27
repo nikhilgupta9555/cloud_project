@@ -6,6 +6,8 @@ import { renderCostBreakdownBars, renderDonutGauge, renderHostComparisonChart } 
 
 const state = {
   meta: null,
+  metaStatus: 'loading',
+  metaError: '',
   user: null,
   displayName: localStorage.getItem('nimbuslab_display_name') || '',
   authTab: 'login',
@@ -247,11 +249,25 @@ function renderAuth() {
               <div class="field">
                 <label for="quick-club">Choose Club / Workspace</label>
                 <select class="select" id="quick-club">
-                  ${demoAccounts.map((acc) => `
-                    <option value="${esc(acc.email)}">${esc(acc.label)} — ${acc.role === 'admin' ? 'All Clubs & Admin Ops' : 'Pre-loaded Club VMs'}</option>
-                  `).join('')}
-                  <option value="__personal__">Personal Workspace — New Empty Tenant</option>
+                  ${demoAccounts.length
+                    ? demoAccounts.map((acc) => `
+                      <option value="${esc(acc.email)}">${esc(acc.label)} — ${acc.role === 'admin' ? 'All Clubs & Admin Ops' : 'Pre-loaded Club VMs'}</option>
+                    `).join('')
+                    : state.metaStatus === 'loading'
+                      ? `<option value="__loading__" disabled>Loading clubs from backend…</option>`
+                      : ''
+                  }
+                  <option value="__personal__" ${demoAccounts.length ? '' : 'selected'}>Personal Workspace — New Empty Tenant</option>
                 </select>
+                ${!demoAccounts.length && state.metaStatus === 'loading'
+                  ? `<div style="margin-top:6px;font-size:11.5px;color:var(--text-dim);">Waking up backend server to load club accounts…</div>`
+                  : ''}
+                ${!demoAccounts.length && state.metaStatus === 'error'
+                  ? `<div style="margin-top:6px;font-size:11.5px;color:var(--amber,#fbbf24);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span>Couldn't load clubs (${esc(state.metaError || 'backend unavailable')}).</span>
+                      <button type="button" class="btn btn-sm" id="retry-meta-btn" style="padding:3px 10px;font-size:11px;">Retry</button>
+                    </div>`
+                  : ''}
               </div>
               <button class="btn btn-primary" style="width:100%;" type="submit" id="quick-login-btn">Enter Console →</button>
               <div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);text-align:center;">
@@ -260,14 +276,22 @@ function renderAuth() {
             </form>
             <div style="margin-top:20px;">
               <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dim);font-weight:600;">One-Click Demo Accounts</div>
-              <div class="demo-grid">
-                ${demoAccounts.map((acc) => `
-                  <button class="demo-btn" type="button" data-demo-email="${esc(acc.email)}" data-demo-pass="${esc(acc.pass)}">
-                    <strong>${esc(acc.label)}</strong>
-                    <span>${esc(acc.role === 'admin' ? 'Cluster Admin' : 'Isolated Tenant')}</span>
-                  </button>
-                `).join('')}
-              </div>
+              ${demoAccounts.length ? `
+                <div class="demo-grid">
+                  ${demoAccounts.map((acc) => `
+                    <button class="demo-btn" type="button" data-demo-email="${esc(acc.email)}" data-demo-pass="${esc(acc.pass)}">
+                      <strong>${esc(acc.label)}</strong>
+                      <span>${esc(acc.role === 'admin' ? 'Cluster Admin' : 'Isolated Tenant')}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <div style="margin-top:10px;font-size:12px;color:var(--text-dim);">
+                  ${state.metaStatus === 'loading'
+                    ? 'Loading club accounts from backend server… (first load may take a few seconds if Render is waking up.)'
+                    : 'Club accounts unavailable right now. Click Retry above or refresh the page once the backend is awake.'}
+                </div>
+              `}
             </div>
           ` : `
             <form id="login-form" autocomplete="off">
@@ -1542,6 +1566,14 @@ function render() {
 }
 
 function bindAuthEvents() {
+  document.getElementById('quick-name')?.addEventListener('input', (e) => {
+    state.displayName = e.target.value;
+  });
+
+  document.getElementById('retry-meta-btn')?.addEventListener('click', async () => {
+    await loadMeta({ retries: 2, delayMs: 2000 });
+  });
+
   document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.authTab = btn.dataset.authTab;
@@ -2056,25 +2088,66 @@ async function triggerSpike() {
 }
 
 // ── Boot ──────────────────────────────────────────────────
+function preserveAuthFocusAndRender() {
+  const nameEl = document.getElementById('quick-name');
+  if (nameEl) state.displayName = nameEl.value;
+  const wasNameFocused = document.activeElement === nameEl;
+  const selStart = wasNameFocused ? nameEl.selectionStart : null;
+  const selEnd = wasNameFocused ? nameEl.selectionEnd : null;
+  render();
+  if (wasNameFocused) {
+    const nextEl = document.getElementById('quick-name');
+    if (nextEl) {
+      nextEl.focus();
+      if (selStart !== null && selEnd !== null) nextEl.setSelectionRange(selStart, selEnd);
+    }
+  }
+}
+
+async function loadMeta({ retries = 3, delayMs = 2500 } = {}) {
+  state.metaStatus = 'loading';
+  state.metaError = '';
+  if (!state.user) preserveAuthFocusAndRender();
+
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      state.meta = await apiFetch('/api/meta', { auth: false });
+      state.metaStatus = 'ready';
+      state.metaError = '';
+      if (!state.user) preserveAuthFocusAndRender();
+      return state.meta;
+    } catch (err) {
+      state.metaError = err.message || 'Network error';
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+      }
+    }
+  }
+
+  state.metaStatus = 'error';
+  if (!state.user) preserveAuthFocusAndRender();
+  return null;
+}
+
 async function boot() {
   applyTheme(state.theme);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModal();
   });
 
-  try {
-    state.meta = await apiFetch('/api/meta', { auth: false });
-    if (getToken()) {
+  const meta = await loadMeta({ retries: 3, delayMs: 2500 });
+  if (meta && getToken()) {
+    try {
       const me = await apiFetch('/api/auth/me');
       state.user = me.user;
       await refreshCurrentView({ silent: true });
       return;
+    } catch {
+      setToken('');
+      state.user = null;
     }
-  } catch {
-    setToken('');
-    state.user = null;
   }
-  render();
+  if (!state.user) preserveAuthFocusAndRender();
 }
 
 boot();
